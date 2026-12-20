@@ -63,7 +63,7 @@ Every title, body paragraph, caption, and label is editable inside PowerPoint. F
 
 ## Use it as a skill
 
-The repository root is the skill (`SKILL.md` + `agents/`, `assets/`, `references/`, `scripts/`). Copy or clone it into your skills directory and invoke `$academic-deck-engine`, or simply use the starter scaffold directly.
+The repository root is the skill (`SKILL.md` + `agents/`, `assets/`, `references/`, `scripts/`). Copy or clone it into your skills directory and invoke `$academic-ppt-engine`, or simply use the starter scaffold directly.
 
 The skill routes three content modes:
 

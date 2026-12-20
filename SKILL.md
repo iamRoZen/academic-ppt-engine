@@ -1,9 +1,9 @@
 ---
-name: academic-deck-engine
+name: academic-ppt-engine
 description: 用自研 HTML/CSS/JS → Chromium → PptxGenJS 引擎制作可编辑学术 PPTX 与矢量 PDF，适用于单篇论文组会汇报、论文复现报告、多 Session 周报/进展汇报；含文献旅程、本文相关材料与本文使用材料、复现路线、学术写作规范、可配置校徽模板和排版/交付测试。不用于按题目排列组合选题，也不替代论文精读本身。
 ---
 
-# Academic Deck Engine
+# Academic PPT Engine
 
 把已有文献理解或工作记录变成一场能讲、能改、能验收的学术汇报。最终同时交付 **可编辑 PPTX** 与 **矢量 PDF**，两者来自同一套手写 HTML/CSS/JS 版式。设计质量按真实成品要求：蓝横幅白底、克制的学术编辑排版、原始图拆 panel、段落级原生文本框。
 
