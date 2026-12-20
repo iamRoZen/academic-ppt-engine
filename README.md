@@ -1,4 +1,4 @@
-# Academic Deck Engine
+# Academic PPT Engine
 
 A small, opinionated **frontend-to-PowerPoint engine for academic talks**. Write slides as hand-built HTML/CSS/JS, render them with Chromium, and export both an **editable PPTX** and a **vector PDF**.
 
@@ -31,8 +31,8 @@ The showcase is based on Metwally et al., *Nature Biomedical Engineering* 2025;9
 Requirements: Node.js 20+, npm, and a Chromium/Chrome executable. Playwright is auto-detected; set `CHROME_PATH` if it lives somewhere else.
 
 ```bash
-git clone https://github.com/iamRoZen/academic-deck-engine.git
-cd academic-deck-engine
+git clone https://github.com/iamRoZen/academic-ppt-engine.git
+cd academic-ppt-engine
 
 node scripts/new_deck.mjs ../my-talk
 cd ../my-talk
