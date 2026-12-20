@@ -1,0 +1,18 @@
+{
+  "name": "academic-deck-engine-starter",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Self-built HTML/CSS/JS -> Chromium -> editable PPTX + vector PDF engine",
+  "scripts": {
+    "build": "node src/build.mjs",
+    "render": "node src/render.mjs",
+    "pdf": "node src/export.mjs --mode pdf",
+    "pptx": "node src/export_editable.mjs"
+  },
+  "dependencies": {
+    "katex": "^0.16.22",
+    "playwright-core": "^1.55.0",
+    "pptxgenjs": "^4.0.1"
+  }
+}

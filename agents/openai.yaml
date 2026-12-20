@@ -1,0 +1,5 @@
+interface:
+  display_name: "Academic Deck Engine"
+  short_description: "用自研前端引擎制作论文汇报、复现报告与周报的学术 PPTX/PDF"
+  brand_color: "#072C61"
+  default_prompt: "Use $academic-deck-engine to turn the supplied paper or deep-read materials into a rigorous, editable academic PPTX and vector PDF."
