@@ -1,5 +1,7 @@
 # Academic PPT Engine
 
+[English](README.md) | [简体中文](README.zh-CN.md)
+
 A small, opinionated **frontend-to-PowerPoint engine for academic talks**. Write slides as hand-built HTML/CSS/JS, render them with Chromium, and export both an **editable PPTX** and a **vector PDF**.
 
 It started from a 45-slide paper-report deck and was cleaned up into a reusable skill for journal clubs, reproduction reports, and multi-session progress updates.
