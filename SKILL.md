@@ -1,87 +1,84 @@
 ---
 name: academic-ppt-engine
-description: 用自研 HTML/CSS/JS → Chromium → PptxGenJS 引擎制作可编辑学术 PPTX 与矢量 PDF，适用于单篇论文组会汇报、论文复现报告、多 Session 周报/进展汇报；含文献旅程、本文相关材料与本文使用材料、复现路线、学术写作规范、可配置校徽模板和排版/交付测试。不用于按题目排列组合选题，也不替代论文精读本身。
+description: 用自研 HTML/CSS/JS → Chromium → PptxGenJS 引擎制作学术文献精读、论文复现与阶段进展的交互式演示稿、可编辑 PPTX 与矢量 PDF。重点保证原文阅读顺序、摘要完整、实验先于结果、红色异色重点、图上标注与讲解联动、连续滚动阅读与全局可折叠章节导航，以及以版式负空间和字体层级代替卡片墙。不用于选题筛选，也不替代论文精读。
 ---
 
-# Academic PPT Engine
+# Academic PPT Engine · v2.1 编辑型学术精读与连续阅读
 
-把已有文献理解或工作记录变成一场能讲、能改、能验收的学术汇报。最终同时交付 **可编辑 PPTX** 与 **矢量 PDF**，两者来自同一套手写 HTML/CSS/JS 版式。设计质量按真实成品要求：蓝横幅白底、克制的学术编辑排版、原始图拆 panel、段落级原生文本框。
+把论文精读包或真实工作记录做成一场能讲、能改、能验收的学术汇报。交付 **交互式 HTML（主讲版）＋可编辑 PPTX ＋矢量 PDF ＋讲稿**。三者共用一套手写 HTML/CSS/JS；视觉的高质量来自版式、字体、留白和原图编辑，不靠把内容塞进圆角框。
 
-## 先判断输入处在哪一步
+## 1. 先判断输入与模式
 
-| 输入 | 本 skill 的动作 |
+| 输入 | 必须做的事 |
 |---|---|
-| 只有选题/关键词 | 不做选题筛选；请用户提供目标论文或完成选题后的候选清单。 |
-| 只有一篇论文 | **先筛选材料并做论文精读**，再做 PPT。不要凭摘要直接写完整汇报。可按需使用 `paper-guided-read`；产出精读 dossier 后再进入下面的内容计划。 |
-| 已有论文精读笔记/复现资料包 | 直接做 PPT；先核对笔记/数据/图的来源、页码、版本与缺口，再规划。 |
-| 多个 Session 的工作记录 | 做周报/进展汇报。先按时间线抽取已完成、证据、决策、阻塞、下一步，再组稿。 |
-| 已有草稿 PPT/HTML | 判断是内容问题、版式问题还是导出问题，保留有效内容，做最小必要修改。 |
+| 只有论文 PDF / DOI | 先完成材料核验与精读，产出结构化交接包 `handoff.json`，不得凭题录 CSV 或摘要直接做完整汇报。 |
+| 已有精读包 / dossier | **优先走精读包**。先核对版本、原文、翻译、逐图卡、实验链与来源；补齐缺口后写 `handoff.json`，再开始版式。不要重新凭 CSV 猜论文内容。 |
+| 论文复现 | 只把实际做过的步骤、产物、数值与偏差写进汇报；未执行的路线图不占正文。要求技术落地时，应找到并检查产品/专利/代码/数据，能运行就运行并保留日志。 |
+| 多 Session 周报 | 只报告已完成、已验证、未完成并有证据的工作；判断回链到文件/日志/图表。 |
 
-内容模式、章节骨架与取材优先级见 [references/content-modes.md](references/content-modes.md)。单篇论文如果只有原文，先读 [references/paper-intake.md](references/paper-intake.md)；其中规定材料筛选、论文精读 dossier 与开工门槛。
+内容模式与骨架见 [references/content-modes.md](references/content-modes.md)。只有论文时先读 [references/paper-intake.md](references/paper-intake.md)；跨角色交接字段见 [references/handoff.md](references/handoff.md) 与 [schemas/paper-handoff.schema.json](schemas/paper-handoff.schema.json)。可用 `paper-guided-read` 生成原始精读材料，但 PPT Agent 必须自己重组为 `handoff.json`。
 
-## 内容规则（比视觉优先）
+## 2. 内容宪法：按原文的阅读顺序讲
 
-1. **论文分析视角，术语原样保留。** 通俗解释只能附加在术语之后，不能把科学术语替换成钥匙、工厂、四道关、切片、武器、考场、成绩单等故事词。写作细则见 [references/writing-style.md](references/writing-style.md)。
-2. **每个数字都要说明它是什么参数/统计量。** 写明定义、方向、单位、样本、模型、验证层级；例如 auROC 要说明是排序判别概率，0.84 要说明来自内部交叉验证还是独立测试。不要把血糖曲线下面积 AUC 与性能指标 auROC 混写。
-3. **文献旅程要精细。** 单篇论文至少交代：直接前作与领域空白、本文增量、同一团队前后工作、后续引用/复现/争议。只写“后来团队做了某某”不够；每篇要写清它改变了什么、与本文关系、DOI/年份。方法见 [references/literature-journey.md](references/literature-journey.md)。
-4. **默认谈复现，不主动设计新实验。** 重点区分 **本文相关材料**（论文、补充材料、source data、报告规范、审稿/修回记录、更正声明等）与 **本文使用的材料**（数据、代码、protocol、试剂/问卷/设备/软件、模型参数、外部数据库）。给可执行的复现步骤、验收指标、环境/时间/数据缺口。只有用户明确要求扩展时才写新研究设想，并标“拟议、尚未执行”。见 [references/materials-and-reproduction.md](references/materials-and-reproduction.md)。
-5. **摘要克制。** 默认一页放原文摘要并做简短解读；中文翻译放附录或省略，不单独占一页照读，不把摘要讲成三页。把篇幅留给研究设计、图、统计口径、文献旅程、材料与复现。
-6. **讲图必须裁 panel。** 主图按论点拆成单 panel 或同主题小 panel 放大；正文写出看哪里、轴/单位/颜色、能证明什么、不能证明什么。不要用一张缩小的全图配大段泛泛而谈。
-7. **作者声称与我们的判断分开。** 原文结论、作者解释、我们的推断/审稿人质疑用不同措辞；未核实的引用标待核，不编造后续文献、DOI、数据或复现结果。
-8. **去掉“不是／而是”类对举与问号标题。** 结论用正面陈述。默认禁用：`不是、不只是、不止、并非、而非、不等于、而不是、不靠、而是、？`；确需否定时改为“属于……”“与……有区别”“未达到……”。导出审计会检查。
+**文献精读的默认顺序**：封面原页 → 论文/期刊信息 → 标题 → 作者团队 → 研究背景与直接前作 → 摘要原文 → 摘要中译 → 原文正文章节（含图表）按原始顺序 → 讨论 → 材料/复现证据（若实做）→ 可选附录。原文的方法放在正文后时，可在对应图页用实验卡讲清方法来源，保持原文叙事顺序，不生造“方法总览”提前搬到结果之前。
 
-## 视觉规则
+- **作者读法优先于摘要扩写**：从标题、期刊、团队读起；标题是结构化字段，正文再展开。不要把 dossier 的“先给结论/一句话总结”直接复制到 PPT 页序。
+- **摘要完整且克制**：原文摘要一页完整照录，下一页给忠实全译；标题只写 `摘要原文`、`摘要中译`。不要压缩成“问题、发现与证据的压缩叙述”，不要漏译成半页，不要强行拆成三页修辞课。关键词不作标签/列表展示。
+- **实验先于结果**：每张主图/表必须有 `experiment`：为什么问这个问题、用了谁/什么样本、怎么做、测量什么、对照是什么；然后才是原始观察、作者解释、证据边界。没有实验映射，不准写“这张图说明……”。
+- **图必须编辑**：优先裁到单个主图/同主题小 panel；一页讲透。用 `annotatedFigure()` 在原图上叠加框选、箭头、编号；右侧或下方解析用同一编号。原图顺序以正文首次引用为准，扩展数据放附录。图中读数须标注“据图估计”，并核对图例与正文口径。
+- **术语在首次需要处解释**：保留英文原词/缩写；先用高中知识能懂的短句解释，再回到准确术语。不要把术语永久替换成故事词；独立术语表只放附录备查，不把正文切成“关键概念三栏”。
+- **数字带身份**：每个数写清参数/统计量、单位、方向、样本、模型/验证层级。auROC、准确率、均值±SD、P、CI 等口径分开；证据不足写“作者报告/据图估计/不能推出”。
+- **读过的材料才进正文**：区分本文相关材料与本文使用的材料。引用外部材料时写清读到了什么、与本文哪条论证相连、来源/DOI；只看到标题就标 `metadata_only`，不要装成已读。没有实际检索到的后续文献不编。
+- **只汇报做过的事**：文献精读默认不写“拟议实验/复现路线”页。复现报告只有在实际完成部分才展示输入、命令、输出、验收；未完成内容最多一句缺口。不得把计划写成成果。
+- **作者团队**：按原文署名顺序排 byline。第一作者、共同一作、通讯、共同资深必须按原文，不自行推断。贡献按 Author Contributions 写谁设计、谁检测、谁建模、谁招募、谁写作、谁监督/资助。中国团队应核实并标中文名、医院/院系、城市；找不到就标待核，不能猜名。
+- **措辞**：正面陈述，不用“不是/而是/并非/而非/不止/不等于/而不是/不靠/而是”类对举与问号标题。禁用“先说结论/先给结论/先交代实验背景/先看实验/先讲重点/首先/接下来我们来看”等汇报元话语；直接陈述实验条件、观察和含义。禁用故事化夸张。来源标记：原文/作者声称、他人文献、汇报者推断分开。
 
-- 默认模板：**深蓝横幅 #072C61 + 纯白正文**，1600×900 CSS 画布。所有页面共用顶部横幅、标题、页脚与页码。主色深海军蓝，关键词朱砂红，辅助深青与赭金；大标题可用华文中宋，正文微软雅黑，数字 Georgia，公式 KaTeX。
-- **右上角校徽**：默认复旦大学红色圆形校徽在左、复旦大学上海医学院红色盾形院徽在右，素材已随 starter 提供。替换学校时只用官方 VI/原模板母版素材，保持校徽比例与红/白/反白规范；可选范围与主题见 [references/branding-and-themes.md](references/branding-and-themes.md)。
-- **第一页**：原文首页截图**摆正、居中、尽量大**（参考宽约 1380px），不旋转、不加纸夹装饰；下面才放中译题目、作者、卷期、DOI、汇报人日期。
-- 版式用直角、细线、留白、清晰网格；避免圆角卡片、重阴影、渐变按钮、Emoji 图标、模板占位符。视觉层级靠字号、字重、色彩与留白。
-- 图、公式、表格：原始图从原 PDF/补充材料高清裁切；公式直接排；原表太大时整页横版附录，正文另做精简解读但不改数。
-- 排版预算、坐标、字号与常见事故见 [references/design-and-layout.md](references/design-and-layout.md)。必须把标题、正文、图注当作语义段而不是逐行标签。
+## 3. 视觉宪法：蓝横幅之下，是一张编辑精致的学术刊物
 
-## 自研引擎：从零起一个 deck
+固定外壳只有两件：`#072C61` 深蓝顶栏 + 右上校徽（默认左复旦红圆徽、右复旦上海医学院红盾），正文纯白。**封面除外不放目录；正文仅保留左侧全局目录，不在每页重复装饰性横幅、框、色条、卡片。** 中间内容按编辑设计自由发挥，允许不同页面有不同版式语法。
 
-引擎随本 skill 放在 `assets/starter/`。在目标目录执行：
+- **禁则**：圆角容器、填充卡片、投影、渐变按钮、胶囊关键词、箭头装饰、重复等宽三列/四列“分析框”、把每句话套进矩形。辅助框选只用于原图上的证据标注，不用于普通文字。细线只做有语义的分隔，不把每条说明都顶一条横线。
+- **层级**：布局先分主次区域，再在区域内用字号/字重/色彩/留白分层。可用大衬线题、斜体编号、悬挂小注、期刊卷首式排版、非对称双栏、时间轴、数据大字、图旁批注、dropcap（导出需另测）。同一页只用一种主导版式，三列结构整份样张至多一页且必须是一个有顺序的整体。
+- **字号**：正文 ≥16px（推荐 20–26px）；banner 标题约 40–43px 单行且不压校徽；脚注/来源 16–19px。正文优先于图上微小原文；图必须足够大，字号/轴标能用同一页的编号解释，不靠缩略全图堆满。
+- **色彩与重点**：墨蓝正文；大段文字里的关键结果、限定、数字必须用**朱砂红异色加粗**（`b/strong` 默认 `--red` #B42318），不能只在墨蓝里加粗了事；深青/赭金只作第二三层含义。大面积白和浅灰蓝留白。图上的红框、红圈与右侧解析使用同一颜色和数字。
+- **固定外壳＋目录**：封面不含目录；其余幻灯片保留 212px 宽的目录区，正文从 x≈260 开始。交互 `dist/deck.html` 是**连续滚动阅读**：所有内页按文档流纵向排列、当前页居中吸附；只有一个全局 `#outline-global` sticky 侧栏，随滚动切换当前章/子项。目录自身独立滚动，当前子项平滑居中；到顶部贴顶、到底部贴底。封面处于当前视口时全局目录隐藏。章可点击折叠/展开，子项跳到对应页；键盘 ←/→/PgUp/PgDn/Home/End 仍可用（焦点在链接或按钮上也生效）。`?render=1` 与 `deck_print.html` 保持逐页静态展开目录（封面无目录）；PDF 静态目录，PPTX 内页静态目录+透明形状内部超链接。**滚动/折叠交互只在 HTML；PPTX/PDF 不宣称可折叠。**
+- **封面**：用原始 PDF 渲染裁出的清晰首页题头（直立、白底、大幅，不用灰暗网页截图），下放中译题名、作者、卷期页、DOI、汇报人、日期。只称“文献精读”，不要“组会文献汇报”套话。
+- **论文信息**：主标题附近要一眼看见期刊名、年份、卷期页、DOI、文章类型、版本（预印本/正式版）。期刊指标克制标注；预印本醒目标版本与录用核验状态。
+- **作者页**：用 byline 横向排列，不在“实验室几张桌/几个人”之类比喻上做文章，也不要把作者硬拆成三列卡片。贡献行按角色组织；单位上标对应。
+- **读图页**：用一两句实验条件；大图内标注；旁栏/下方编号读数与边界。图内文字只作定位，讲解用自然语言说清为什么做、看到什么、能说明什么。把原文直接翻译当作解释视为不合格。
 
-```bash
-node scripts/new_deck.mjs <target-folder>
+## 4. 自研引擎：从零起一个 deck
+
+```powershell
+node <skill>/scripts/new_deck.mjs <target-folder>
 cd <target-folder>
 npm install
-# 编辑 src/config.mjs（校名/页脚）、src/slides.mjs、src/notes.mjs、assets/
-npm run build
-npm run render
-npm run pdf
-npm run pptx
+# 先写 handoff.json（或从 dossier 整理）；再编辑:
+#   src/outline.mjs  章节目录 / 折叠树
+#   src/slides.mjs   页面 builders；可拆 modules
+#   src/notes.mjs    逐页口述稿
+#   src/config.mjs   DECK_TITLE / footer / branding
+#   assets/media     原首页、原始/裁切图、校徽
+node tools/audit_handoff.mjs . --strict
+npm run build       # dist/deck.html (交互), dist/deck_print.html
+npm run render      # _preview/png/sNN.png
+npm run pdf         # 同版矢量 PDF
+npm run pptx        # 语义段落原生文本框 PPTX + 内链
 node tools/audit_layout.mjs .
-python tools/audit_outputs.py . --base deck-output
+node tools/audit_design.mjs .
+python tools/audit_outputs.py . --base <输出名>
 ```
 
-- 不要用 python-pptx 做版式；它只可用于读取/验收。版式全部在 `src/style.css` 与 `src/slides*.mjs`。
-- `slide()` 自动编号并把普通页的 `<h2 class="headline">` 抬进横幅；强观点/章节页可传显式 `bannerTitle`。每个 builder 返回一页，`notes.mjs` 的 key 与最终页号一一对应。
-- **PPTX 导出必须是段落级原生文本框**：`export_editable.mjs` 先用 Chromium 截无字视觉底层（原图/底色/线条/KaTeX 留在底层），再按 DOM 语义块给每个标题、整段正文、图注、标签写一个 PptxGenJS 文本框，保留自动换行、对齐、行距、段内换行、粗斜体/颜色 runs。不要退回整页图片，也不要退回一行一个文本框。
-- PDF 由 Chromium 直接打印，文字与公式矢量可搜索。PNG 仅作中间渲染，不是最终交付。
-- 架构、文件职责、常见改动见 [references/engine-guide.md](references/engine-guide.md)。starter 的 3 页演示只用于冒烟测试，必须替换为真实内容。
+核心实现见 [references/engine-guide.md](references/engine-guide.md)、[references/design-and-layout.md](references/design-and-layout.md)。`slide(n, cls, body, footOpts, bannerTitle, meta)` 中 `meta.archetype` 记录版式语法，供审计区分重复卡片墙。`annotatedFigure({src,width,height,marks})` 产生 `fig-focus` 框选、`fig-mark` 编号圆标、可选 `leader` 箭头；标注层 `data-visual-text` 在 PPTX 视觉底层保留、PDF 矢量，正文仍原生可编辑。`outline.mjs` 中每章有 `id,label,children:[{label,slide}]`。
 
-## 交付前必须验收
+## 5. 交付验收（不通过不交）
 
-自动化测试只是底线，最终必须人工看成品：
+1. `audit_handoff`：作者/单位/原文顺序/摘要全文/图表实验链/术语首次解释位置/材料阅读状态齐全；缺项只警告但不得在 PPT 中伪装已读。
+2. `audit_layout`：每页横幅、校徽、白底、页脚；文字不压页脚、不出画布。
+3. `audit_design`：封面无目录、内页有目录；零卡片、正文≥15.5px、非摘要页文字不过载、无长串同版式重复；等宽三列样张总量受限；`b/strong` 强调均为朱砂红，不能只有字重。它是底线，不是审美判断。
+4. `audit_outputs`：PPTX/PDF 页数一致、每页有原生文本与视觉层、备注非空、禁用对举/问号与 AI 元话语为 0。再检查 PPTX 内页目录内部链接数量/点击行为，封面无目录。
+5. **人工看全部页**：缩略图看节奏；原尺寸看封面、最长摘要、最挤作者页、最密读图页、标注是否盖住数据/文字、页脚。再渲染最终 PPTX 抽查密集页，检查原生文字与底层对齐。不能只凭 HTML/PDF。
+6. 交互实验：`node tools/audit_interactive.mjs .` 用浏览器实测连续滚动、封面无目录/隐藏大纲、全局 sticky 侧栏、滚动跟随与高亮、折叠/展开、目录子项跳页、键盘导航；并缩短侧栏模拟长目录，确认中部平滑居中、底部贴底、可独立滚动。静态 render=1 是另一条路径。
+7. 交付：交互 HTML、PPTX、PDF、讲稿、README、可重建源。说明 hybrid 可编辑范围（普通文字原生；原图/标注层/校徽/公式在视觉底层）。交付前把所有已验证的数字、文件名写入 README。
 
-1. `node tools/audit_layout.mjs .`：检查每页横幅/校徽、白底、标题溢出、文字压页脚、元素出画布。退出码必须 0。
-2. `python tools/audit_outputs.py . --base deck-output`：检查 PDF/PPTX 页数一致、每页有视觉层与原生文字、备注非空、禁用句式计数为 0。退出码必须 0。
-3. 查看全部页面缩略图找节奏与空白；再以原尺寸检查：封面截图、每页横幅标题、最长段落、最密术语页、底部图注/页脚、表格页。不能只看缩略图。
-4. 用 LibreOffice/Office 渲染最终 PPTX 的若干密集页（摘要、公式、图注、四栏、表格），确认原生文字与底层对齐、没有换行压页脚。Chromium 通过不等于 PPTX 渲染通过。
-5. 交付时给出 PPTX、PDF、讲稿、源目录；说明可编辑范围：普通文字可改；原图、校徽、线条、KaTeX 公式仍在图像底层，改公式/大改版回源重建。不要声称整份 PPT 每个像素都可编辑。
-
-常见翻车与复现步骤见 [references/qa-playbook.md](references/qa-playbook.md)。文件被预览器锁定时用新文件名导出并更新 README，不覆盖正在被占用的 PDF。
-
-## References 导航
-
-- 内容模式与页面骨架：[content-modes.md](references/content-modes.md)
-- 只有原文时的材料筛选/精读门槛：[paper-intake.md](references/paper-intake.md)
-- 精细文献旅程：[literature-journey.md](references/literature-journey.md)
-- 本文相关材料、本文使用材料、复现计划：[materials-and-reproduction.md](references/materials-and-reproduction.md)
-- 学术措辞、统计数字、摘要/图表写法：[writing-style.md](references/writing-style.md)
-- 版式系统、字号、坐标预算：[design-and-layout.md](references/design-and-layout.md)
-- 校徽可选范围、主题与替换规则：[branding-and-themes.md](references/branding-and-themes.md)
-- 引擎源码结构、扩展与排错：[engine-guide.md](references/engine-guide.md)
-- 测试、事故案例与交付清单：[qa-playbook.md](references/qa-playbook.md)
+常见问题与已复现事故见 [references/qa-playbook.md](references/qa-playbook.md)。本次用户反馈驱动修订的缘由见 [references/user-feedback-v2.md](references/user-feedback-v2.md)。

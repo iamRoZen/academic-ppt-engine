@@ -1,101 +1,80 @@
-# Academic PPT Engine
+# Academic PPT Engine · v2.1
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-A small, opinionated **frontend-to-PowerPoint engine for academic talks**. Write slides as hand-built HTML/CSS/JS, render them with Chromium, and export both an **editable PPTX** and a **vector PDF**.
+An opinionated **front-end-to-PowerPoint engine for close literature reading, reproduction reports and progress updates**. Write slides as hand-built HTML/CSS/JS; Chromium lays them out; deliver an **interactive HTML presenter**, an **editable PPTX** and a **vector PDF** from one source.
 
-It started from a 45-slide paper-report deck and was cleaned up into a reusable skill for journal clubs, reproduction reports, and multi-session progress updates.
+v2 is not a reskin. It changes the page order, turns figures into annotated evidence, and adds a structured handoff from reading notes to slide production.
 
-## What it does
+## What is new in v2
 
-- **No python-pptx layout.** Slides are real HTML/CSS with KaTeX formulas; Chromium is the layout engine.
-- **Editable PPTX, not a pile of screenshots.** Titles, paragraphs, captions, and labels are written as native PowerPoint text boxes — one box per semantic block, with wrapping, alignment, line spacing, and inline rich-text runs. Formulas, original figures, rules, and logos stay in the raster visual layer.
-- **Vector PDF** printed directly from the same HTML, with searchable text and formulas.
-- **Academic defaults.** Blue banner + white body, restrained editorial typography, large upright first-page screenshot, original figures cropped by panel, explicit statistical definitions for every number.
-- **Content workflow as a skill.** Prior work and follow-up literature, “materials about the paper” vs “materials used by the paper”, supplementary-material inventory, and a reproduction-first next-step framework.
-- **Portable school branding.** Ships with a Fudan University / Shanghai Medical College demo; `src/config.mjs` accepts any official school/college logo pair or a single emblem.
-- **Built-in QA.** Layout checks for banner/logo/footer collisions and export checks for native text boxes, notes, page counts, and banned phrasing.
+- **Faithful paper order.** Clear original article masthead → journal/version → title → authors → background/direct predecessors → verbatim abstract → full translation → original sections and main figures in order. Literature decks do not open with a result dump.
+- **Dossier handoff.** `schemas/paper-handoff.schema.json`, `references/handoff.md` and `tools/audit_handoff.mjs` preserve authors/affiliations/contributions, original section and figure order, verbatim abstract, first-use term anchors, per-figure experiment maps, annotation intents, and material read status. Start from a paper or an existing reading dossier.
+- **Complete abstracts, plain explanation where needed.** One page “Abstract (original)”, one “Abstract (translation)”; no invented compressed-summary subtitle or keyword tags. Terms are explained where first needed.
+- **Experiment before result.** Each figure records why the experiment was done, sample/condition, method, measurement and controls before observations/claims/boundaries. `annotatedFigure()` overlays boxes, arrows and numbered markers on the original figure; a matching numbered rail explains what to look at.
+- **Vermilion emphasis, never bold ink alone.** Key results, numbers and hedges in long prose use red `b/strong` (#B42318) so they survive projection distance and scan-reading. `audit_design` checks the computed colour of visible emphasis.
+- **Continuous reader + one global collapsible outline.** The cover has no TOC. Interactive HTML stacks interior cards in document flow with centre snapping, one sticky left rail, scroll-spy highlighting and clickable chapter collapse. A long chapter tree scrolls independently and smoothly centres its active child, clamping to top/bottom at the ends. PPTX/PDF keep static per-page interior outlines (no cover outline); PPTX child links remain internal slide hyperlinks via transparent hit shapes. Collapse/scroll behaviour is HTML-only.
+- **Anti-card page grammars.** `cover / colophon / title-anatomy / author-byline / background-essay / abstract-verbatim / abstract-translation / figure-experiment / figure-results / progress-ledger…`. Hierarchy comes from type, whitespace, asymmetric grids and annotations, not repeated equal-width cards or ruled boxes.
+- **Report what was done.** Progress/reproduction decks omit unexecuted roadmaps. Hands-on reproduction means locating/opening/running the product, code, data or patent and retaining evidence, not listing plans.
+- **Real QA.** Layout/output audits plus handoff, design and browser-interaction audits. The QA notes document real Chromium-vs-Office wrap, superscript and hyperlink issues found while building the v2 sample.
 
 ## Showcase
 
-A complete 45-slide journal-club report built with this engine:
+`showcase/` keeps the **v1** 45-slide CGM paper-analysis deck as a historical artifact (696 native text boxes, 45-page vector PDF). It proves the hybrid export pipeline; it is not the v2 editorial grammar.
 
-- [Editable PPTX](showcase/cgm-ml-paper-report.pptx) — 45 slides, 696 native text boxes, speaker notes on every slide
-- [Vector PDF](showcase/cgm-ml-paper-report.pdf) — 45 pages
-- [Preview grid](showcase/preview-grid.jpg)
-
-![Preview grid](showcase/preview-grid.jpg)
-
-The showcase is based on Metwally et al., *Nature Biomedical Engineering* 2025;9(8):1222–1239, DOI [10.1038/s41551-024-01311-6](https://doi.org/10.1038/s41551-024-01311-6). Presenter details in the demo are placeholders. Paper figures remain the work of the original authors under the article's CC BY 4.0 license.
+The v2.1 experiment is a local nine-card CGM reading sample: clean PDF masthead, journal/version, title anatomy, author byline, background, complete abstract + translation with red chromatic emphasis, annotated Fig. 1a study design, annotated Fig. 1b results. It exports to continuous-reading HTML, editable PPTX and vector PDF, with browser scroll/TOC tests and desktop PowerPoint review. The v2.1 starter separately passes a 3-slide smoke.
 
 ## Quick start
 
-Requirements: Node.js 20+, npm, and a Chromium/Chrome executable. Playwright is auto-detected; set `CHROME_PATH` if it lives somewhere else.
+Requires Node.js 20+, npm, Chromium/Chrome (`CHROME_PATH` optional); Python audits need `python-pptx` and `PyMuPDF`.
 
 ```bash
-git clone https://github.com/iamRoZen/academic-ppt-engine.git
+git clone https://github.com/OWNER/academic-ppt-engine.git
 cd academic-ppt-engine
 
 node scripts/new_deck.mjs ../my-talk
 cd ../my-talk
 npm install
 
-# Replace src/slides.mjs, src/notes.mjs, assets/ and src/config.mjs.
-npm run build       # HTML -> dist/deck.html + deck_print.html
-npm run render      # Chromium -> _preview/png/s01.png ...
+# Edit src/config.mjs, src/outline.mjs, src/slides.mjs, src/notes.mjs, assets/
+# For a literature deck, first write handoff.json from the paper / reading dossier.
+node tools/audit_handoff.mjs . --strict
+
+npm run build       # dist/deck.html (interactive rail) + dist/deck_print.html
+npm run render      # Chromium -> _preview/png/sNN.png
 npm run pdf         # vector deck-output.pdf
-npm run pptx        # editable deck-output.pptx with speaker notes
+npm run pptx        # editable deck-output.pptx with notes + internal nav
 
 node tools/audit_layout.mjs .
+node tools/audit_design.mjs .
+node tools/audit_interactive.mjs .
 python tools/audit_outputs.py . --base deck-output
 ```
 
-Optional Python audit dependencies: `python-pptx` and `PyMuPDF`.
-
-## How the PPTX is made
+## How it works
 
 ```text
-src/slides*.mjs  ->  HTML/CSS + KaTeX  ->  Chromium
-                                           |-- print -> vector PDF
-                                           |-- hide ordinary text -> visual background PNG
-                                           `-- DOM semantic blocks + PptxGenJS -> native text boxes + notes
+src/slides*.mjs / src/outline.mjs -> HTML/CSS + KaTeX -> Chromium
+                                                       |-- interactive HTML (collapse + jump)
+                                                       |-- print -> vector PDF
+                                                       |-- hide ordinary glyphs -> visual base PNG
+                                                       `-- semantic blocks + PptxGenJS -> native text boxes + notes + links
 ```
 
-Every title, body paragraph, caption, and label is editable inside PowerPoint. Formulas (KaTeX), original figures/tables, rules, and logos remain images; edit those in the HTML source and rebuild. See [engine-guide.md](references/engine-guide.md) for details.
+Titles, whole paragraphs, captions and labels are native text boxes. Original figures, annotation overlays, logos, rules and KaTeX live in the visual layer. Each project README states exact editability. See `references/engine-guide.md`, `design-and-layout.md`, `handoff.md`, `qa-playbook.md`.
 
-## Use it as a skill
+## Use as a skill
 
-The repository root is the skill (`SKILL.md` + `agents/`, `assets/`, `references/`, `scripts/`). Copy or clone it into your skills directory and invoke `$academic-ppt-engine`, or simply use the starter scaffold directly.
+The repository root is the skill (`SKILL.md`, `agents/`, `assets/starter/`, `references/`, `schemas/`, `scripts/`). Invoke `$academic-ppt-engine`.
 
-The skill routes three content modes:
-
-| Mode | Focus |
+| Mode | Goal |
 |---|---|
-| Single-paper journal club | question → design → figures/statistics → literature journey → materials & reproduction |
-| Reproduction report | original vs reproduced results, deviations, environment, failures, cost |
-| Multi-session weekly report | completed work, evidence, decisions, blockers, next steps |
+| Single paper / reading dossier | Original-order close reading with full abstract, byline/contributions, experiment before results, annotated figures and inline terms; no unexecuted plan pages by default |
+| Reproduction / technical implementation | Only executed inputs, actions, artifacts, comparisons, deviations and remaining gaps |
+| Multi-session progress | Completed work, evidence, decisions, blockers and next steps linked to artifacts |
 
-If only a paper is supplied, the skill first does material screening and close reading; it does not invent a topic selection step or jump straight from abstract to slides. For a paper report, the default next step is **how to reproduce it**, not inventing a new experiment.
+Given only metadata/abstract, it goes back to full text/reading rather than inventing a 40-slide deck. Reading material and slide production share a controlled `handoff.json`.
 
-## Repository map
+## Branding and licence
 
-```text
-SKILL.md                  operating instructions for agents
-agents/openai.yaml        skill UI metadata
-assets/starter/           working HTML -> PPTX/PDF engine starter
-references/               writing, literature journey, materials/reproduction, design, branding, QA
-scripts/new_deck.mjs      scaffold a new deck project
-scripts/audit_layout.mjs  Chromium layout audit
-scripts/audit_outputs.py  PPTX/PDF/notes audit
-showcase/                 the 45-slide example deck
-```
-
-## Tests
-
-- `scripts/audit_layout.mjs` checks every rendered slide for a visible branded banner, logo presence, title overflow, white body, footer collisions, and off-canvas text.
-- `scripts/audit_outputs.py` checks page counts, native editable text boxes, notes, and forbidden phrase counts across PPTX/PDF.
-- The starter was smoke-tested end-to-end in an isolated directory; the showcase passes both audits.
-
-## License and marks
-
-Code and documentation are released under the [MIT License](LICENSE). University names, logos, and the example paper's figures are not covered by that license and remain the property of their respective institutions/authors. Replace the demo branding with your own institution's official assets.
+Default Fudan / Shanghai Medical College logos are samples; replace with official VI/master assets per `references/branding-and-themes.md`. Code/docs MIT. School names, logos and article figures remain the property of their institutions/authors and are outside the MIT grant.

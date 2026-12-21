@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import notes from './notes.mjs';
+import { DECK_TITLE } from './config.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
@@ -82,20 +83,23 @@ for (let n = 1; n <= TOTAL; n++) {
       }
       if (!node.nodeValue || !node.nodeValue.trim()) continue;
       const el = node.parentElement;
-      if (!el || el.closest('.katex')) continue;
+      if (!el || el.closest('.katex') || el.closest('[data-visual-text]')) continue;
       const cs = getComputedStyle(el);
       if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) continue;
       const b = boundaryOf(node);
       if (!b) continue;
       const r = rec(b);
-      let txt = node.nodeValue.replace(/\s+/g, ' ');
+      // Collapse ordinary whitespace but keep explicit NBSP as a real, non-collapsible gap
+      // between superscripts / inline labels in PowerPoint.
+      let txt = node.nodeValue.replace(/[^\S\u00a0]+/g, ' ');
       // CSS margins on inline emphasis spans create visible word gaps; rich-text runs need real spaces.
       if (cs.display.startsWith('inline')) {
         const ml = parseFloat(cs.marginLeft) || 0, mr = parseFloat(cs.marginRight) || 0;
         if (ml > 0.5) txt = '\u00a0'.repeat(Math.max(1, Math.round(ml / (parseFloat(cs.fontSize) * 0.28)))) + txt;
         if (mr > 0.5) txt = txt + '\u00a0'.repeat(Math.max(1, Math.round(mr / (parseFloat(cs.fontSize) * 0.28))));
       }
-      r.runs.push({ text: txt, style: styleOf(el) });
+      const link = el.closest('[data-slide-link]');
+      r.runs.push({ text: txt, style: styleOf(el), ...(link ? { link: Number(link.dataset.slideLink) } : {}) });
       if (!firstGlyph.has(b)) {
         const raw = node.nodeValue, i = raw.search(/\S/);
         if (i >= 0) { const rg = document.createRange(); rg.setStart(node, i); rg.setEnd(node, i + 1); firstGlyph.set(b, rg.getBoundingClientRect()); }
@@ -164,7 +168,7 @@ for (let n = 1; n <= TOTAL; n++) {
     const parents = new Set(); let node;
     while ((node = walker.nextNode())) {
       if (!node.nodeValue || !node.nodeValue.trim()) continue;
-      const el = node.parentElement; if (!el || el.closest('.katex')) continue;
+      const el = node.parentElement; if (!el || el.closest('.katex') || el.closest('[data-visual-text]')) continue;
       const b = boundaryOf(node); if (!b || b.dataset.nativeSkip === '1') continue;
       parents.add(el);
     }
@@ -181,7 +185,7 @@ fs.writeFileSync(path.join(outDir, 'paragraph_boxes.json'), JSON.stringify(data)
 if (!only) {
   const pptx = new pptxgen();
   pptx.layout = 'LAYOUT_WIDE';
-  pptx.title = '学术汇报｜论文分析 / 研究进展';
+  pptx.title = DECK_TITLE;
   pptx.subject = 'Academic deck built with the self-built HTML → PPTX engine';
   pptx.author = 'Presenter';
   pptx.company = '';
@@ -216,6 +220,15 @@ if (!only) {
         margin: 0, fit: 'none', wrap: true, valign: 'top', align: b.align, isTextBox: true,
         lineSpacing: b.lineSpacing, paraSpaceAfter: 0, paraSpaceBefore: 0,
       });
+      // Internal navigation: keep the visible text styled like the editorial rail (no browser-blue
+      // underline). A transparent, borderless click target above the text carries the slide jump.
+      const linkTarget = b.runs.find(r => r.link)?.link;
+      if (linkTarget) {
+        s.addShape(pptx.ShapeType.rect, {
+          x, y, w, h, fill: { color: 'FFFFFF', transparency: 100 }, line: { color: 'FFFFFF', transparency: 100 },
+          hyperlink: { slide: linkTarget, tooltip: `跳转到第 ${linkTarget} 页` },
+        });
+      }
       boxes++;
     }
     if (notes[n]) s.addNotes(notes[n]);

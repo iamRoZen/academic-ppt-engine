@@ -1,5 +1,5 @@
 interface:
   display_name: "Academic PPT Engine"
-  short_description: "用自研前端引擎制作论文汇报、复现报告与周报的学术 PPTX/PDF"
+  short_description: "用自研前端引擎制作文献精读、复现与周报的交互 HTML、可编辑 PPTX 与矢量 PDF"
   brand_color: "#072C61"
-  default_prompt: "Use $academic-ppt-engine to turn the supplied paper or deep-read materials into a rigorous, editable academic PPTX and vector PDF."
+  default_prompt: "Use $academic-ppt-engine to turn the supplied paper or reading dossier into an interactive literature-reading deck, editable PPTX and vector PDF that follow the original paper order."

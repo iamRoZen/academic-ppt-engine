@@ -1,68 +1,103 @@
-# 引擎结构与改动指南
+# 引擎结构与扩展指南（v2）
 
-## 1. 文件职责（scaffold 后的项目）
+## 1. 项目结构
 
 ```text
 <target>/
-  package.json              katex + playwright-core + pptxgenjs
-  src/config.mjs            品牌：横幅色、校徽位置/顺序、默认页脚
-  src/style.css             全部手写版式与颜色 tokens（1600×900）
-  src/lib.mjs               slide()/foot()/tex()/img()/fig()/A/O 辅助
-  src/slides.mjs            builders 数组（可拆成 slides_*.mjs 后汇总）
-  src/notes.mjs             与 builders 一一对应的口述备注
-  src/build.mjs             HTML 生成：dist/deck.html + deck_print.html
-  src/render.mjs            Chromium 逐页 2× PNG → _preview/png
-  src/export.mjs            Chromium 打印矢量 PDF（image-only PPTX 分支已停用）
-  src/export_editable.mjs   段落级原生文本框 PPTX
-  assets/media/             校徽、原文首页截图等
-  assets/panels/            原图拆 panel 裁图
-  assets/orig/              原始图/补充图/表格大图
-  tools/audit_layout.mjs    scaffold 自动复制的排版审计
-  tools/audit_outputs.py    scaffold 自动复制的 PPTX/PDF/备注审计
+  package.json / package-lock.json
+  handoff.json               结构化论文交接（从精读包整理）
+  src/config.mjs             BRANDING / DEFAULT_FOOTER / DECK_TITLE
+  src/outline.mjs            OUTLINE 章节树 → rail + 交互折叠/跳页 + PPT 内链
+  src/style.css              v2 编辑系统：rail、正文安全区、annotatedFigure、reading-rail
+  src/lib.mjs                slide()/foot()/tex()/img()/fig()/A/O；meta.archetype
+  src/figures.mjs            annotatedFigure() 红框/箭头/编号
+  src/slides.mjs             builders；可拆 slides_*.mjs 汇总
+  src/notes.mjs              {1:'口述稿',…} 与 builders 一一对应
+  src/build.mjs              生成 dist/deck.html（交互）与 deck_print.html（静态）
+  src/render.mjs             Chromium 逐页 2× PNG → _preview/png
+  src/export.mjs             Chromium 打印矢量 PDF（另有已弃用的 image-only 分支）
+  src/export_editable.mjs    每语义块一个原生文本框的 hybrid PPTX
+  tools/audit_handoff.mjs    结构化交接完整性
+  tools/audit_layout.mjs     页框/溢出/页脚重叠
+  tools/audit_design.mjs     卡片/三栏脚手架/同版式连用/字号/文本密度
+  tools/audit_outputs.py     PPTX/PDF/notes/禁用词
+  assets/media/              校徽、清晰原首页、原图、panel 裁图
 ```
 
-## 2. 内容编辑
+## 2. slide() 与页面语法
 
-- `src/slides.mjs` 导出 `builders = [fn1, fn2, ...]`；顺序即最终页号。每个函数 `return slide(...)`；`slide` 自动编号。
-- 普通页：`<div class="inner"><div class="kicker">…</div><h2 class="headline sm">标题</h2><p class="lead">…</p> …绝对定位内容…</div>`。h2 自动抬进横幅，不在正文占空间；`.inner` 顶部留 128px。长标题改短，不要靠缩字号硬塞。
-- 强观点/章节页：`slide(n, 'statement', body, footOpts, '横幅标题')` 显式给 bannerTitle；白底墨蓝/朱砂大字，不用深色通栏。
-- `notes.mjs` 是 `{1:'…',2:'…'}`；最终页数必须与 builders 数量一致。备注写口述稿：讲清每页要说的因果/口径/过渡，不堆术语。
-- `tex(expr,{display:true,size:27})` 排 KaTeX；`img('assets/panels/x.png',{w:900})`；`fig(...)` 图注。原始图路径以 `dist/` 为根（build 会复制 assets）。
+`slide(n, cls, body, footOpts={}, bannerTitle=null, meta={})`
 
-## 3. 构建与导出
+- n 实为忽略的占位；最终页号由 builders 顺序决定。
+- body 内 `<h2 class="headline sm">` 指定时自动移入蓝横幅；无论是否同时传 `bannerTitle`，页内 h2 都移除，避免重复。body 不再留大标题字号碰撞。
+- `meta.archetype` 用于样式审计，如 `cover/colophon/title-anatomy/author-byline/background-essay/abstract-verbatim/abstract-translation/figure-experiment/figure-results/progress-ledger`。不要所有页都用默认 `prose`；按实际语法声明。
+- `.inner` 已按 rail 对齐：`padding:64px 82px 74px 260px`，加 `.has-banner` 顶144px。内容绝对定位的 left 从 260 起、right 限 1518。原起点 92 的旧模板需重排，不要混用。
 
-```bash
-npm install
-npm run build          # node src/build.mjs
-npm run render         # node src/render.mjs [--only 1,2,3] [--out _preview/png]
-npm run pdf            # node src/export.mjs --mode pdf [--base name]
-npm run pptx           # node src/export_editable.mjs [--base name]
+## 3. outline.mjs 与交互
+
+```js
+export const OUTLINE = [
+  {id:'open',num:'00',label:'开卷',children:[{label:'封面',slide:1}]},
+  {id:'results',num:'04',label:'方法与结果',children:[
+    {label:'研究设计 1a',slide:8},{label:'血糖曲线 1b',slide:9},
+  ]},
+];
+```
+
+- 标签保持短（约 ≤8 汉字/数字），否则 rail 17px 会折成两行。章、子项顺序与幻灯片顺序一致；子项 `slide` 为1-based。
+- `build.mjs` 只在第2页起注入静态 `chapter-rail` 快照，封面 `rawSlides[0]` 不注入。`dist/deck.html` 把封面放 `#cover-wrap`、内页放 `#reader > #outline-global + #stage`，正常模式隐藏内嵌 rail，仅显示一个全局 sticky `#outline-global`；所有内页在文档流中连续滚动、当前卡片居中吸附。JS `measureActive()` 按视口中线找当前页，`setActive()` 同步高亮章/子项、展开状态、进度、hash、title，`centerActive()` 让当前子项在 `.outline-scroll` 居中并 clamp 顶端/底端。封面 active 时 body 加 `is-cover-active` 隐藏全局 rail。点击章切换 `is-collapsed/aria-expanded`，点子项调用 `go(slide)`；←/→/Home/End 等在按钮/链接焦点下继续有效。状态本次页面内存保留。
+- `?render=1&slide=NN` runtime 会移除 `reading-deck` 类并加 `render`：单页激活、内嵌静态 rail 可见（封面无 rail），全局 rail 隐藏。`deck_print.html` 是全部内页静态 rail 的打印版，用于 PNG/PDF/PPTX。
+- `export_editable.mjs` 把子项锚文字写为 native text box 并附 `hyperlink:{slide:n, tooltip}`，PowerPoint 内可点击跳到对应页；章按钮没有折叠动作。**折叠只在交互 HTML。**
+- 新 deck 的章节必须改 `outline.mjs`；不要保留 smoke 示例。
+
+## 4. annotatedFigure()
+
+```js
+import {annotatedFigure} from './figures.mjs';
+annotatedFigure({
+  src:'assets/media/fig1b.png', alt:'原文 Fig.1b', width:920,height:499,
+  style:'position:absolute;left:260px;top:269px;',
+  marks:[{n:'1',x:54.5,y:9.3,rect:{x:53.2,y:7.1,w:9.8,h:19.7},
+          leader:{x1:..,y1:..,x2:..,y2:..},tone:'red'}],
+  caption:'<b>原文 Fig. 1b</b> · …'
+});
+```
+
+- x/y/rect 是相对显示图的百分比（0–100）；`leader` 为像素坐标，从徽标附近到目标。先按截图测坐标，再渲染看框/箭头是否遮挡数据或标签。
+- tone：`red/teal/gold/navy`。整份 deck 建议全用红框红标，颜色留给数据本身；同图最多 3–4 个主要标注，避免图层污染。
+- 标注层 `.fig-overlay[data-visual-text]`：`export_editable` 在提取文本与隐藏文字两处跳过它，留 raster；PDF 矢量；图注/旁栏是正常文本。
+- 图像必须保持比例（width/height 用原图比例，允许1px取整）；主体不可裁掉坐标/轴题/验证标签。为底部三注留白的公式：图 top+height+caption≈ ≤700，注 top≈700，三行内 ≤838。
+- 右栏 `.reading-rail.compact` 正文20px/标题23px/项间距14px；常规 `.reading-rail` 适合短栏；不要压到页脚。
+
+## 5. 文本语义块导出（保留并增强）
+
+- 一个标题/段落/图注/标签 → 一个原生文本框；不按视觉行拆。列表各项/表格单元按语义。
+- `data-visual-text` 内文字不成为 native；普通文字透明后截图作为视觉底层。
+- 富文本 runs（粗/斜/色/上下标/字距/段内换行）保留；混有 KaTeX 的块整块留 raster。
+- 内部导航：仅 `[data-slide-link]` 的 run 带 PptxGenJS `hyperlink:{slide:n}`；注意 PowerPoint 可能按主题显示链接色/下划线，排版验收看实际 Office。导航文本仍需原生可用。
+- 单行文字框宽给 slack 防 Office 字体推进换行；长段给约2%余量。新 CSS 的 meta-label 16px、sup/sub 小字号会成 run，不应被 design audit 当正文失败。
+- `notes.mjs` 同步进 PPTX notes；`export.mjs --mode notes` 可写讲稿 md。文案审计扫描 AI 元话语（“先说/先看/先给结论/首先/接下来我们来看”等）与禁用对举；`audit_design` 扫描可见 `b/strong` 是否呈模板红色。`export_editable` 里颜色照旧写入原生 runs。
+
+## 6. 构建与审计顺序
+
+```powershell
+node src/build.mjs
+node src/render.mjs [--only 4,8]
+node src/export.mjs --mode pdf --base output-name
+node src/export_editable.mjs --base output-name
+node tools/audit_handoff.mjs . --strict
 node tools/audit_layout.mjs .
-python tools/audit_outputs.py . --base deck-output
+node tools/audit_design.mjs .
+python tools/audit_outputs.py . --base output-name
 ```
 
-- `render.mjs` 输出 `_preview/png/sNN.png` 3200×1800；用于目检与备用。它也会打印 overflow 警告；KaTeX 的 MathML 内部节点与故意探出横幅的校徽可能是假阳性，以视觉与 `audit_layout` 为准。
-- `export.mjs` 默认只打印 PDF（1600×900 CSS 页，矢量文字/公式可搜）。传 `--base final-name` 可改输出名。旧 image-only 分支不再使用。
-- `export_editable.mjs`：启动 Chromium → 读取每页 DOM → 语义块提取 → 隐藏普通文字截 `_preview/editable_bg/sNN.png` → PptxGenJS 写 PPTX + notes。`--only` 仅调试提取不写整包；正式输出不带 `--only`。
+- `audit_layout` 会检查文字与页脚重叠；它不把校徽故意探出横幅顶部当错，render 的 IMG OVERFLOW 提示常是校徽假阳性，以 audit_layout 为准；正文/右栏底部溢出会失败。
+- `audit_design` 读 render=1 的 DOM。`cards`：圆角/投影/填充边框的大容器=0；`ruleBoxes`：只用单边线做块的大元素（尽量0）；`triples`：等宽三列容器，整份 ≤ max(1,40%)；同一 archetype 连5页失败；正文<15.5px失败（sup/sub、rail/footer等排除）；非摘要>1450非空字符硬失败，>1150警告。它是结构底线，不评判审美。
+- `audit_outputs` 仍查页数/原生框/视觉层/notes/禁用对举与元话语；内页目录含有 CONTENTS 而无内部跳转形状会失败。封面无目录无需链接。另人工看全部页/最终PPTX和交互实际滚动。
 
-## 4. 段落级原生文本框导出（核心不变量）
+## 7. 常见扩展
 
-1. **语义块边界**：普通块级元素/弹性或网格项目/`.banner-title` 特殊整体。一个标题、一段正文、一个图注、一个标签各一个框；不要把每行拆框。列表用 `<br>` 的项仍可在一个框内多段。
-2. **runs**：按文本节点计算样式（字体、字号、颜色、粗斜体、字距、上下标、下划线），相邻同样式合并更好；inline 元素的 CSS margin-left/right 在富文本中不会自动成空隙，需补空格/NBSP（starter 已处理）。
-3. **隐藏文字**：只把已提取的普通文字设透明；`.katex` 保留为图像层；混合正文+KaTeX 的块整块保留 raster 并标 `data-native-skip`，不重复叠字。
-4. **换行**：`<br>` 用上一 run `breakLine:true`，不要把 `\n` 当 run 文本重复断行。段落宽度用原块 content box，Office 字体 advance 略宽：单行标题/标签/图注/页脚给足不可见框宽余量；长段给约 2% 余量；居中/右对齐向两侧/左侧扩展以保持对齐。
-5. **行距/对齐**：`lineSpacing` 用 CSS lineHeight×0.6 pt；`align` left/center/right/justify；y 取首行字形 top 而不是块含半行距的 top。 
-6. **视觉底层**：每页仍是一张背景图（图/线/底色/公式/校徽）；这是 hybrid 可编辑，不是全原生矢量。README 必须如实说明。
-7. **PPTX 验收**：用 python-pptx 数原生文本框，整份几十到几百个语义框合理；若每页框数等于视觉行数、或每页只有1个图片框，说明退化了。再用 LibreOffice 渲染密集页确认。
-
-## 5. 常见改动
-
-- 改校名/校徽：`src/config.mjs` + 替换 `assets/media/` 官方素材；必要时改 `style.css` 主题 tokens。
-- 加一种页面：在 slides 模块写 builder，先在 Chromium 看 `sNN.png`，跑 layout audit；若文字块特殊，检查 paragraph 导出对齐。
-- 图表新图：裁图后放入 assets/panels；不要用 HTML 重绘数据图冒充原图。新增 KaTeX 公式直接 `tex()`。
-- PDF 文件被预览器锁定：`node src/export.mjs --mode pdf --base <新名>`；README 写清新文件为最终，旧 PDF 作废。不要把旧锁文件删改到失败仍反复重试。
-- 依赖路径：`src/browser.mjs` 的 `findChromium()` 优先用环境 `CHROME_PATH`，否则自动发现 Playwright 缓存中的 Chrome/Chromium/headless-shell。若本机没有浏览器，安装 Playwright Chromium 或显式设置 `CHROME_PATH`。`audit_outputs.py` 需 python-pptx、PyMuPDF。
-
-## 6. 为什么用 hybrid
-
-纯 python-pptx 很难复刻手写 CSS 的精细排版；整页图片又不可编辑。当前方案用 Chromium 保真排版，再把普通文字按语义块写回原生 PowerPoint 文本框，兼顾视觉质量与可编辑性。公式/原图等 raster 是明确折衷，交付时说明。
+- 新组件先加 `style.css` 语义类，在 `slides.mjs` 写 builder；不要复制圆角卡片内联样式。导出若新组件含装饰伪元素，确保只出现在视觉底层即可（普通文字仍在边界内）。
+- 修改 v2 starter 后重跑 smoke：新目录 scaffold → npm install → build/render/pdf/pptx → audit_handoff(可跳过无handoff demo)/layout/design/outputs。
+- 作图：外部资产放 `assets/media`；重绘数据图标“据原文数据绘制”；原图与标注截图放 README 说明。引用原论文页码/图号。
+- 旧 v1 项目不会自动迁移；新任务 scaffold v2。需要迁移时优先重建版式骨架，不要直接把旧内联卡片样式套进 rail。

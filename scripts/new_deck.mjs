@@ -17,5 +17,8 @@ fs.cpSync(path.join(skillRoot, 'assets', 'starter'), target, { recursive: true }
 fs.mkdirSync(path.join(target, 'tools'), { recursive: true });
 fs.copyFileSync(path.join(__dirname, 'audit_layout.mjs'), path.join(target, 'tools', 'audit_layout.mjs'));
 fs.copyFileSync(path.join(__dirname, 'audit_outputs.py'), path.join(target, 'tools', 'audit_outputs.py'));
+fs.copyFileSync(path.join(__dirname, 'audit_design.mjs'), path.join(target, 'tools', 'audit_design.mjs'));
+fs.copyFileSync(path.join(__dirname, 'audit_handoff.mjs'), path.join(target, 'tools', 'audit_handoff.mjs'));
+fs.copyFileSync(path.join(__dirname, 'audit_interactive.mjs'), path.join(target, 'tools', 'audit_interactive.mjs'));
 console.log(`Scaffolded academic deck project: ${target}`);
 console.log('Next: cd there; npm install; replace src/slides.mjs + src/notes.mjs + assets; then npm run build && npm run render && npm run pdf && npm run pptx');

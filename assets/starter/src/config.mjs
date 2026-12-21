@@ -12,3 +12,6 @@ export const BRANDING = {
 };
 
 export const DEFAULT_FOOTER = 'Author et al. · <i>Journal / Conference</i> · Year';
+
+// Shown in the browser tab. Keep it a short factual paper / report title.
+export const DECK_TITLE = 'Academic deck';

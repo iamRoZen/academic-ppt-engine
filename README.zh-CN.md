@@ -1,101 +1,78 @@
-# Academic PPT Engine（学术 PPT 引擎）
+# Academic PPT Engine（学术 PPT 引擎）· v2.1
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-一套面向学术汇报的**前端到 PowerPoint 引擎**：用 HTML/CSS/JS 手写幻灯片，交给 Chromium 排版，同时导出**可编辑 PPTX** 与**矢量 PDF**。
+一套面向**文献精读、论文复现和阶段进展**的前端到 PowerPoint 引擎：用 HTML/CSS/JS 手写幻灯片，Chromium 排版，输出**交互式 HTML 主讲版 + 可编辑 PPTX + 矢量 PDF**。它不把圆角卡片换成另一种文本框；它把页序、实验解释、原图标注和编辑版式当作同一个问题。
 
-它起源于一份 45 页的论文精读汇报，后来整理成可复用的 Skill，适用于组会文献汇报、论文复现报告和多 Session 周报/进展汇报。
+## v2 的核心变化
 
-## 它有什么特点
+- **阅读顺序回到论文**：封面清晰原页 → 期刊/版本 → 标题 → 作者团队 → 背景与前作 → 摘要原文 → 全译 → 原文正文章节/主图按原顺序。默认不在开头先甩结果。
+- **精读包可直接交接**：新增 `schemas/paper-handoff.schema.json`、`references/handoff.md`、`tools/audit_handoff.mjs`。交接记录原文章节、作者/单位/贡献、摘要全文、术语首次解释处、逐图实验链、图上标注与材料阅读状态。可由论文或已有精读 dossier 整理。
+- **摘要完整**：默认“摘要原文”一页 + “摘要中译”一页；标题只写这两个词，不压缩成结论摘要，不做关键词标签。术语随文解释。
+- **每张图先有实验再看结果**：`experiment` 字段迫使作者交代为什么做、样本/条件、怎么做、测什么、对照；`annotatedFigure()` 在原图上叠红框、箭头、数字，旁栏同号讲读数/解释/边界。
+- **朱砂红异色重点**：大段正文里的关键结果、数字、限定用 `b/strong` 朱砂红加粗，不靠墨蓝里只加粗；`audit_design` 验证可见强调实算颜色。摘要原文/中译尤其依赖这种远距离可读的对比。
+- **连续滚动阅读＋全局可折叠目录**：封面不放目录。交互 HTML 把内页排在连续文档流并向视口中线吸附，只保留一个左侧 sticky 目录，随滚动切当前章/子项；当前项在独立滚动的长目录里平滑居中，到顶贴顶、到底贴底。PPTX/PDF 是内页静态目录（封面无目录），PPTX 保留透明命中形状的内部跳转机制；折叠/滚动只属 HTML。
+- **反卡片墙的版式语法**：`cover / colophon / title-anatomy / author-byline / background-essay / abstract-verbatim / abstract-translation / figure-experiment / figure-results / progress-ledger…`，靠字体、留白、非对称网格与原图批注，不靠等宽三栏、横线小注和矩形框。
+- **只汇报做过的事**：复现/周报默认不画未执行路线；它们只占一句缺口。技术落地要求真正找到/打开/运行产品、代码、数据、专利并留下证据。
+- **更强的真实验收**：保留布局/输出检查，新增设计审计、handoff 审计、交互浏览器回归；文档记录了 Chromium 到桌面 PowerPoint 之间真正踩过的换行、上标间距、超链接样式等问题。
 
-- **不用 python-pptx 排页面。** 幻灯片是真正的 HTML/CSS，公式用 KaTeX，Chromium 是排版引擎。
-- **可编辑的 PPTX，不是整页截图拼出来的。** 标题、段落、图注、标签都会写成原生 PowerPoint 文本框——每个语义块一个框，保留自动换行、对齐、行距、段内换行和行内富文本。公式、论文原图、线条、校徽留在栅格化视觉底层。
-- **矢量 PDF。** 同一份 HTML 直接打印，文字和公式可检索。
-- **学术汇报默认风格。** 蓝横幅 + 白底、克制的编辑排版、第一页原文截图直立放大、论文原图按 panel 裁切、每个数字写清统计量口径。
-- **内容工作流内置在 Skill 里。** 前作与后续文献旅程、“本文相关材料”与“本文使用的材料”、补充材料清点，以及复现优先的下一步框架。
-- **可替换的学校标识。** 默认附带复旦大学 / 复旦大学上海医学院示例；在 `src/config.mjs` 里可以换成任意学校的官方校徽组合或单徽。
-- **自带验收。** 检查横幅/校徽/页脚碰撞、原生文本框、备注、页数与禁用句式。
+## 展示
 
-## 成品展示
+`showcase/` 保留引擎 **v1** 的 45 页论文分析示例作为历史成品（696 个原生文本框、45 页矢量 PDF）。它证明了 hybrid 编辑与导出链路，不代表 v2 的编辑语法。
 
-一份完全用这套引擎制作的 45 页论文精读汇报：
-
-- [可编辑 PPTX](showcase/cgm-ml-paper-report.pptx)：45 页、696 个原生文本框、每页带口述备注
-- [矢量 PDF](showcase/cgm-ml-paper-report.pdf)：45 页
-- [六页速览](showcase/preview-grid.jpg)
-
-![六页速览](showcase/preview-grid.jpg)
-
-示例论文为 Metwally 等，*Nature Biomedical Engineering* 2025;9(8):1222–1239，DOI [10.1038/s41551-024-01311-6](https://doi.org/10.1038/s41551-024-01311-6)。示例里的汇报人信息已脱敏为占位内容。论文图片归原作者所有，按该文 CC BY 4.0 协议使用。
+v2.1 的设计与内容实验是本地 9 页 CGM 精读样张：真实原文题头、期刊/版本、标题、作者 byline、背景、完整摘要原文/中译（红字异色重点）、Fig.1a 研究设计标注、Fig.1b 结果标注；含连续阅读HTML、可编辑PPTX、矢量PDF与浏览器/桌面PowerPoint测试。v2 starter 另行完成 3 页 smoke。
 
 ## 快速开始
 
-环境要求：Node.js 20+、npm，以及可用的 Chromium/Chrome。Playwright 会自动查找浏览器；如果安装在别处，设置 `CHROME_PATH`。
+要求 Node.js 20+、npm、Chromium/Chrome（`CHROME_PATH` 可指定）；Python 审计依赖 `python-pptx`、`PyMuPDF`。
 
 ```bash
-git clone https://github.com/iamRoZen/academic-ppt-engine.git
+git clone https://github.com/OWNER/academic-ppt-engine.git
 cd academic-ppt-engine
 
 node scripts/new_deck.mjs ../my-talk
 cd ../my-talk
 npm install
 
-# 替换 src/slides.mjs、src/notes.mjs、assets/ 和 src/config.mjs
-npm run build       # HTML -> dist/deck.html + deck_print.html
-npm run render      # Chromium -> _preview/png/s01.png ...
+# 编辑 src/config.mjs, src/outline.mjs, src/slides.mjs, src/notes.mjs, assets/
+# 如走文献精读，先在项目根写 handoff.json（从原文/精读包整理）
+node tools/audit_handoff.mjs . --strict
+
+npm run build       # dist/deck.html（交互折叠目录） + dist/deck_print.html
+npm run render      # Chromium -> _preview/png/sNN.png
 npm run pdf         # 矢量 deck-output.pdf
-npm run pptx        # 可编辑 deck-output.pptx，含逐页备注
+npm run pptx        # 可编辑 deck-output.pptx，含 notes 与内部导航
 
 node tools/audit_layout.mjs .
+node tools/audit_design.mjs .
+node tools/audit_interactive.mjs .
 python tools/audit_outputs.py . --base deck-output
 ```
 
-可选的 Python 审计依赖：`python-pptx` 和 `PyMuPDF`。
-
-## PPTX 是怎么生成的
+## 引擎
 
 ```text
-src/slides*.mjs  ->  HTML/CSS + KaTeX  ->  Chromium
-                                           |-- 打印 -> 矢量 PDF
-                                           |-- 隐藏普通文字 -> 视觉底层 PNG
-                                           `-- DOM 语义块 + PptxGenJS -> 原生文本框 + 备注
+src/slides*.mjs / src/outline.mjs -> HTML/CSS + KaTeX -> Chromium
+                                                     |-- 交互 HTML（章折叠、跳页）
+                                                     |-- print -> 矢量 PDF
+                                                     |-- 隐藏普通文字 -> 视觉底层 PNG
+                                                     `-- 语义块 + PptxGenJS -> 原生文本框 + notes + PPT 内链
 ```
 
-每个标题、正文段落、图注和标签都能在 PowerPoint 内直接修改。KaTeX 公式、论文原图/表格、线条与校徽仍在图片层；需要改这些内容时，修改 HTML 源并重新构建。更多细节见 [引擎结构说明](references/engine-guide.md)。
+普通标题、整段正文、图注、标签为一个语义文本框；原图、红框/箭头、校徽、线和 KaTeX 在视觉底层。原生可编辑范围与限制写入每个项目 README。超链接命中层是透明形状，不改链接文字颜色/下划线。更多见 `references/engine-guide.md`、`design-and-layout.md`、`handoff.md`、`qa-playbook.md`。
 
-## 作为 Skill 使用
+## 使用 Skill
 
-仓库根目录本身就是一个 Skill（`SKILL.md` + `agents/`、`assets/`、`references/`、`scripts/`）。把它复制或克隆到你的 skills 目录后，用 **`$academic-ppt-engine`** 调用；也可以直接使用 starter 脚手架。
+仓库根即 skill（`SKILL.md`、`agents/`、`assets/starter/`、`references/`、`schemas/`、`scripts/`）。放到 skills 目录后调用 `$academic-ppt-engine`。
 
-Skill 支持三种内容模式：
-
-| 模式 | 重点 |
+| 模式 | 目标 |
 |---|---|
-| 单篇论文组会汇报 | 研究问题 → 设计 → 图表与统计 → 文献旅程 → 材料与复现 |
-| 论文复现报告 | 原始结果 vs 复现结果、偏差、环境、失败记录、成本 |
-| 多 Session 周报 | 已完成工作、证据、决策、阻塞、下一步 |
+| 单篇论文 / 已有精读包 | 按原文顺序做文献精读；完整摘要、作者团队、实验先于结果、原图标注、随文术语；默认不写计划 |
+| 论文复现 / 技术落地 | 只报告实际做过的输入、操作、产物、对照、偏差与缺口；未执行不伪装 |
+| 多 Session 周报 | 已完成、证据、决策、阻塞、下一步；每项回链产物 |
 
-如果只给一篇论文，Skill 会先做材料筛选与论文精读，不会从摘要直接跳到幻灯片；论文汇报的默认下一步是**怎么复现**，不会主动替你设计新实验。
+只有题录/摘要时，先补全文/精读产生 handoff；不会直接从关键词编 40 页。精读包与 PPT 通过 `handoff.json` 交接，原始顺序和事实来源可审计。
 
-## 仓库结构
+## 校徽与许可
 
-```text
-SKILL.md                  给 Agent 的工作流与硬性规则
-agents/openai.yaml        Skill 界面元数据
-assets/starter/           可直接运行的 HTML -> PPTX/PDF 引擎模板
-references/               写作、文献旅程、材料与复现、版式、校徽、测试文档
-scripts/new_deck.mjs      创建新的 deck 项目
-scripts/audit_layout.mjs  Chromium 排版审计
-scripts/audit_outputs.py  PPTX/PDF/备注审计
-showcase/                 45 页成品示例
-```
-
-## 测试
-
-- `scripts/audit_layout.mjs`：检查每页是否有可见的品牌横幅、校徽、标题溢出、白底、文字压页脚、出画布。
-- `scripts/audit_outputs.py`：检查页数、原生文本框、备注，以及 PPTX/PDF 中的禁用句式计数。
-- starter 已在隔离目录做过端到端冒烟测试；showcase 通过两项审计。
-
-## 许可与标识
-
-代码与文档使用 [MIT License](LICENSE)。学校名称、校徽以及示例论文中的图片不在 MIT 授权范围内，权利归各自机构/作者所有。请把示例品牌替换为你所在机构的官方素材。
+默认复旦/上医示例；替换学校只用官方 VI/母版素材，规则见 `references/branding-and-themes.md`。代码与文档 MIT；学校名称、校徽及论文原图不在 MIT 授权内，权利归各自机构/作者。

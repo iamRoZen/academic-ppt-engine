@@ -8,7 +8,10 @@
     "build": "node src/build.mjs",
     "render": "node src/render.mjs",
     "pdf": "node src/export.mjs --mode pdf",
-    "pptx": "node src/export_editable.mjs"
+    "pptx": "node src/export_editable.mjs",
+    "audit:design": "node tools/audit_design.mjs .",
+    "audit:handoff": "node tools/audit_handoff.mjs .",
+    "audit:interactive": "node tools/audit_interactive.mjs ."
   },
   "dependencies": {
     "katex": "^0.16.22",

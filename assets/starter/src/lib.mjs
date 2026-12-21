@@ -34,19 +34,24 @@ function bannerChrome(titleHtml) {
   return `<header class="template-banner" aria-label="${BRANDING.ariaLabel}" style="background:${BRANDING.bannerColor}"><div class="banner-title">${titleHtml}</div>${logos}</header>`;
 }
 
-/** Every slide gets a footer. A normal slide's <h2 class="headline"> is lifted into the banner. */
-export function slide(n, cls, body, footOpts = {}, bannerTitle = null) {
+/**
+ * Every slide gets a footer. A normal slide's <h2 class="headline"> is lifted into the banner.
+ * `meta.archetype` records the visual grammar (read/debrief, profile, figure-study, …) so the
+ * quality audit can detect a deck that repeats one card layout on every page.
+ */
+export function slide(n, cls, body, footOpts = {}, bannerTitle = null, meta = {}) {
   n = ++_auto; // final order is the builders array in build.mjs
   const dark = /\bdark\b|\bterracotta\b|\bteal-dark\b/.test(cls);
   let finalCls = cls;
   let title = bannerTitle;
-  if (title === null && !/\bstatement\b/.test(cls)) {
-    const m = body.match(/<h2 class="headline[^"]*"[^>]*>([\s\S]*?)<\/h2>/);
-    if (m) { title = m[1].trim(); body = body.replace(m[0], ''); }
-  }
+  // A headline always moves into the banner. When a caller supplies an explicit
+  // bannerTitle, an in-body <h2 class="headline"> is still removed to avoid a duplicate.
+  const hm = body.match(/<h2 class="headline[^"]*"[^>]*>([\s\S]*?)<\/h2>/);
+  if (hm) { if (title === null) title = hm[1].trim(); body = body.replace(hm[0], ''); }
   if (title !== null) finalCls = `${cls} has-banner`.trim();
   const banner = title !== null ? bannerChrome(title) : '';
-  return `<section class="slide ${finalCls}" id="s${String(n).padStart(2, '0')}" data-n="${n}">${banner}${body}${foot(n, { dark, ...footOpts })}</section>`;
+  const archetype = meta.archetype || (/\bcover\b/.test(cls) ? 'cover' : /\bstatement\b/.test(cls) ? 'statement' : 'prose');
+  return `<section class="slide ${finalCls}" id="s${String(n).padStart(2, '0')}" data-n="${n}" data-archetype="${archetype}">${banner}${body}${foot(n, { dark, ...footOpts })}</section>`;
 }
 
 export const A = 'assets/panels/';
